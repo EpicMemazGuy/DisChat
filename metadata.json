@@ -1,0 +1,6 @@
+{
+  "name": "Dischat",
+  "description": "A real-time Discord-inspired chat application with channels, name selection, and live messaging.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

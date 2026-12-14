@@ -1,0 +1,99 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidServer(data) {
+      return data.keys().hasAll(['id', 'name', 'ownerId', 'ownerName', 'createdAt'])
+        && data.keys().hasOnly(['id', 'name', 'icon', 'ownerId', 'ownerName', 'createdAt', 'description'])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 64
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 50
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 64
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 32
+        && (!('icon' in data) || (data.icon is string && data.icon.size() <= 64));
+    }
+
+    function isValidChannel(data, serverId) {
+      return data.keys().hasAll(['id', 'serverId', 'name'])
+        && data.keys().hasOnly(['id', 'serverId', 'name', 'topic', 'category', 'createdAt'])
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 64
+        && data.serverId == serverId
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 32
+        && (!('topic' in data) || (data.topic is string && data.topic.size() <= 200))
+        && (!('category' in data) || (data.category is string && data.category.size() <= 32));
+    }
+
+    function isValidMessage(data, serverId, channelId) {
+      return data.keys().hasAll(['serverId', 'channelId', 'userId', 'userName', 'userAvatar', 'content', 'createdAt'])
+        && data.keys().hasOnly(['serverId', 'channelId', 'userId', 'userName', 'userAvatar', 'content', 'createdAt', 'reactions'])
+        && data.serverId == serverId
+        && data.channelId == channelId
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 64
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 32
+        && data.userAvatar is string && data.userAvatar.size() <= 128
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 2000
+        && data.createdAt == request.time
+        && (!('reactions' in data) || data.reactions is map);
+    }
+
+    function isValidPresence(data, userId) {
+      return data.keys().hasAll(['userId', 'userName', 'status', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'userName', 'userAvatar', 'status', 'updatedAt', 'customStatus'])
+        && data.userId == userId
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 32
+        && data.status in ['online', 'idle', 'dnd', 'offline']
+        && (!('userAvatar' in data) || (data.userAvatar is string && data.userAvatar.size() <= 128))
+        && (!('customStatus' in data) || (data.customStatus is string && data.customStatus.size() <= 100))
+        && data.updatedAt == request.time;
+    }
+
+    // Servers created manually by users
+    match /servers/{serverId} {
+      allow get: if isValidId(serverId);
+      allow list: if true;
+      allow create, update: if isValidId(serverId) && isValidServer(incoming());
+      allow delete: if isValidId(serverId);
+
+      match /channels/{channelId} {
+        allow get: if isValidId(serverId) && isValidId(channelId);
+        allow list: if isValidId(serverId);
+        allow create, update: if isValidId(serverId) && isValidId(channelId) && isValidChannel(incoming(), serverId);
+        allow delete: if isValidId(serverId) && isValidId(channelId);
+
+        match /messages/{messageId} {
+          allow get: if isValidId(serverId) && isValidId(channelId) && isValidId(messageId);
+          allow list: if isValidId(serverId) && isValidId(channelId);
+          allow create: if isValidId(serverId) && isValidId(channelId) && isValidId(messageId) && isValidMessage(incoming(), serverId, channelId);
+          allow update: if isValidId(serverId) && isValidId(channelId) && isValidId(messageId)
+            && incoming().diff(existing()).affectedKeys().hasOnly(['reactions'])
+            && incoming().reactions is map;
+          allow delete: if isValidId(serverId) && isValidId(channelId) && isValidId(messageId);
+        }
+      }
+    }
+
+    // Real-time user presence
+    match /presence/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if true;
+      allow create, update: if isValidId(userId) && isValidPresence(incoming(), userId);
+      allow delete: if isValidId(userId);
+    }
+  }
+}

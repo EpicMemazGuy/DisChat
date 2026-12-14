@@ -1,0 +1,166 @@
+{
+  "entities": {
+    "Server": {
+      "title": "Server",
+      "description": "Discord server (guild) created manually by users",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 50
+        },
+        "icon": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "ownerName": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "name", "ownerId", "ownerName", "createdAt"]
+    },
+    "Channel": {
+      "title": "Channel",
+      "description": "Text channel within a user-created Discord server",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "serverId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
+        "topic": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "serverId", "name"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Real-time message posted in a server channel",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "serverId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "channelId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "userAvatar": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "content": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "reactions": {
+          "type": "object"
+        }
+      },
+      "required": ["serverId", "channelId", "userId", "userName", "userAvatar", "content", "createdAt"]
+    },
+    "Presence": {
+      "title": "Presence",
+      "description": "Real-time online presence for active members",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "userAvatar": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "status": {
+          "type": "string",
+          "enum": ["online", "idle", "dnd", "offline"]
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": ["userId", "userName", "status", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/servers/{serverId}": {
+      "schema": "Server",
+      "description": "User created Discord servers"
+    },
+    "/servers/{serverId}/channels/{channelId}": {
+      "schema": "Channel",
+      "description": "Channels belonging to a server"
+    },
+    "/servers/{serverId}/channels/{channelId}/messages/{messageId}": {
+      "schema": "Message",
+      "description": "Messages posted in a server channel"
+    },
+    "/presence/{userId}": {
+      "schema": "Presence",
+      "description": "Real-time online status and presence"
+    }
+  }
+}
